@@ -39,8 +39,6 @@ export function ExcalidrawNodeView(props: ExcalidrawNodeViewProps) {
   const isDuplicatingRef = useRef(false);
   const hasRetriedOnMountRef = useRef(false);
   const hasTriedRestoringRef = useRef(false);
-  const nodeRef = useRef(node);
-  nodeRef.current = node;
   // derived values
   const isEditable = editor.isEditable;
   const storage = editor.storage[CORE_EXTENSIONS.EXCALIDRAW] as
@@ -132,38 +130,47 @@ export function ExcalidrawNodeView(props: ExcalidrawNodeViewProps) {
     setIsModalOpen(true);
   }, [canEdit]);
 
-  const removeCurrentNode = useCallback(() => {
+  // The node as it is in the document now. The `node` prop only catches up when React re-renders
+  // the node view, which can be after an `updateAttributes` transaction has been applied.
+  const getCurrentNode = useCallback(() => {
     const pos = getPos();
-    if (typeof pos !== "number") return;
+    if (typeof pos !== "number") return undefined;
     const currentNode = editor.state.doc.nodeAt(pos);
-    if (!currentNode || currentNode.type.name !== CORE_EXTENSIONS.EXCALIDRAW) return;
+    if (!currentNode || currentNode.type.name !== CORE_EXTENSIONS.EXCALIDRAW) return undefined;
+    return { pos, node: currentNode };
+  }, [editor, getPos]);
+
+  const removeCurrentNode = useCallback(() => {
+    const current = getCurrentNode();
+    if (!current) return;
     editor
       .chain()
-      .deleteRange({ from: pos, to: pos + currentNode.nodeSize })
+      .deleteRange({ from: current.pos, to: current.pos + current.node.nodeSize })
       .run();
-  }, [editor, getPos]);
+  }, [editor, getCurrentNode]);
 
   const handleModalClose = useCallback(() => {
     setIsModalOpen(false);
     // a freshly inserted drawing that was never saved leaves no empty node behind
-    if (openedForNewNodeRef.current && !nodeRef.current.attrs.src) {
+    const current = getCurrentNode();
+    if (openedForNewNodeRef.current && current && !current.node.attrs.src) {
       removeCurrentNode();
     }
     openedForNewNodeRef.current = false;
-  }, [removeCurrentNode]);
+  }, [getCurrentNode, removeCurrentNode]);
 
   const handleSave = useCallback(
     async ({ file, aspectRatio }: TExcalidrawSaveResult) => {
       const upload = extension.options.uploadAsset;
       if (!upload || !id) throw new Error("Uploads are not available in this editor");
-      const previousStatus = nodeRef.current.attrs.status;
+      const previousStatus = (getCurrentNode()?.node ?? node).attrs.status;
       const utilityStorage = editor.storage.utility as { uploadInProgress?: boolean } | undefined;
       updateAttributes({ status: EExcalidrawStatus.UPLOADING });
       if (utilityStorage) utilityStorage.uploadInProgress = true;
       try {
         const assetId = await upload(id, file);
         if (!assetId) throw new Error("Upload returned an invalid asset ID");
-        const currentWidth = nodeRef.current.attrs.width;
+        const currentWidth = (getCurrentNode()?.node ?? node).attrs.width;
         const attrs: Partial<TExcalidrawAttributes> = {
           src: assetId,
           status: EExcalidrawStatus.UPLOADED,
@@ -182,7 +189,7 @@ export function ExcalidrawNodeView(props: ExcalidrawNodeViewProps) {
         if (utilityStorage) utilityStorage.uploadInProgress = false;
       }
     },
-    [editor, extension.options, id, updateAttributes]
+    [editor, extension.options, getCurrentNode, id, node, updateAttributes]
   );
 
   const isDuplicating = status === EExcalidrawStatus.DUPLICATING;

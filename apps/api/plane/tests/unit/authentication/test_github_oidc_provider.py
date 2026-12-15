@@ -14,6 +14,7 @@ from unittest.mock import patch
 import pytest
 from django.test import RequestFactory
 
+from plane.authentication.adapter.error import AuthenticationException
 from plane.authentication.provider.oauth.github import GitHubOAuthProvider
 from plane.db.models import User, WorkspaceMember
 
@@ -41,11 +42,11 @@ def authentik_env(monkeypatch):
     monkeypatch.delenv("AUTO_JOIN_WORKSPACE_SLUG", raising=False)
 
 
-def build_provider(organization_id=None, code="auth-code"):
+def build_provider(organization_id=None, code="auth-code", enabled="1"):
     request = RequestFactory().get("/auth/github/callback/")
     with patch(
         "plane.authentication.provider.oauth.github.get_configuration_value",
-        return_value=("client-id", "client-secret", organization_id),
+        return_value=("client-id", "client-secret", organization_id, enabled),
     ):
         return GitHubOAuthProvider(request=request, code=code, state="state-123")
 
@@ -65,6 +66,14 @@ class TestGitHubOIDCProvider:
         assert params["state"] == ["state-123"]
         assert provider.get_token_url() == AUTHENTIK_ENV["AUTHENTIK_TOKEN_URL"]
         assert provider.get_user_info_url() == AUTHENTIK_ENV["AUTHENTIK_USERINFO_URL"]
+
+    def test_refuses_when_github_sign_in_is_disabled(self, authentik_env):
+        # Company SSO goes through the GitHub provider, so the instance's GitHub switch
+        # (IS_GITHUB_ENABLED, set in god-mode) must be on for it to work.
+        with pytest.raises(AuthenticationException) as error:
+            build_provider(enabled="0")
+
+        assert error.value.error_message == "GITHUB_NOT_CONFIGURED"
 
     def test_falls_back_to_github_without_authentik_env(self, monkeypatch):
         for key in AUTHENTIK_ENV:

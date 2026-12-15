@@ -6,7 +6,7 @@
 
 // plane imports
 import { useSearchParams } from "next/navigation";
-import { LockKeyhole } from "lucide-react";
+import { LockOutline } from "@makeplane/propel/icons";
 import { API_BASE_URL } from "@plane/constants";
 import type { TOAuthConfigs, TOAuthOption } from "@plane/types";
 // assets
@@ -38,7 +38,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
     {
       id: "github",
       text: `${oauthActionText} with Company SSO`,
-      icon: <LockKeyhole height={18} width={18} />,
+      icon: <LockOutline height={18} width={18} />,
       onClick: () => {
         window.location.assign(`${API_BASE_URL}/auth/github/${next_path ? `?next_path=${next_path}` : ``}`);
       },
