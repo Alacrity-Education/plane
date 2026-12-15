@@ -5,16 +5,17 @@
  */
 
 // Runs against the built package (`pnpm --filter=@plane/editor build`) with Node's test runner,
-// exactly like apps/live consumes it: in Node, without ever evaluating Excalidraw.
+// exactly like apps/live consumes it (main entry plus the server codecs): in Node, without ever
+// evaluating Excalidraw.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { CORE_EXTENSIONS } from "@plane/editor";
 import {
-  CORE_EXTENSIONS,
   getAllDocumentFormatsFromDocumentEditorBinaryData,
   getAllDocumentFormatsFromRichTextEditorBinaryData,
   getBinaryDataFromDocumentEditorHTMLString,
   getBinaryDataFromRichTextEditorHTMLString,
-} from "@plane/editor";
+} from "@plane/editor/server";
 import { convertHTMLToMarkdown } from "@plane/utils";
 
 const DRAWING_ID = "6f1d7c58-3a4e-4b8a-9d55-0f6a1c2b3d4e";

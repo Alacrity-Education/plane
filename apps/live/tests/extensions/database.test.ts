@@ -20,7 +20,7 @@ vi.mock("@plane/logger", () => ({
 vi.mock("@/env", () => ({
   env: { API_BASE_URL: "http://api.test", LIVE_SERVER_SECRET_KEY: "secret", LIVE_BASE_PATH: "/live" },
 }));
-vi.mock("@plane/editor", () => ({
+vi.mock("@plane/editor/server", () => ({
   getAllDocumentFormatsFromDocumentEditorBinaryData: vi.fn(() => ({
     contentBinaryEncoded: "AA==",
     contentHTML: "<p></p>",

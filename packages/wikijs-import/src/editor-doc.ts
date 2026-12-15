@@ -22,8 +22,9 @@ type TEditorLib = {
 };
 
 let editorLib: Promise<TEditorLib> | undefined;
-// Loaded lazily: the editor bundle is large and only needed when writing content
-const loadEditorLib = () => (editorLib ??= import("@plane/editor/lib") as Promise<TEditorLib>);
+// Loaded lazily: the editor bundle is large and only needed when writing content. The server
+// entry builds the HTML codecs on happy-dom, so they work in plain Node without a browser window.
+const loadEditorLib = () => (editorLib ??= import("@plane/editor/server") as Promise<TEditorLib>);
 
 /** Sets `language` on the code blocks of a Yjs document, in document order. Returns the block count. */
 export function setCodeBlockLanguages(doc: Y.Doc, languages: (string | null)[]): number {

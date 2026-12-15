@@ -11,6 +11,7 @@ from plane.app.views.page.workspace import (
     WorkspacePageVersionEndpoint,
     WorkspacePageDuplicateEndpoint,
     WorkspacePagePublishEndpoint,
+    WorkspacePageLiveAccessEndpoint,
 )
 from plane.app.views.page.project_wiki import ProjectWikiEndpoint
 
@@ -70,6 +71,11 @@ urlpatterns = [
         "workspaces/<str:slug>/wiki/pages/<uuid:page_id>/publish/",
         WorkspacePagePublishEndpoint.as_view(),
         name="wiki-page-publish",
+    ),
+    path(
+        "workspaces/<str:slug>/wiki/pages/<uuid:page_id>/live-access/",
+        WorkspacePageLiveAccessEndpoint.as_view(),
+        name="wiki-page-live-access",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/wiki/",

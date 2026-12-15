@@ -40,6 +40,7 @@ from rest_framework.response import Response
 # Module imports
 from plane.app.permissions.wiki_page import (
     ADMIN,
+    MEMBER,
     WIKI_ACCESS_LEVELS,
     WorkspacePagePermission,
     WorkspacePagePublishPermission,
@@ -623,3 +624,36 @@ class WorkspacePagePublishEndpoint(BaseAPIView):
         page = _visible_wiki_pages(slug, request.user).get(pk=page_id)
         unpublish_wiki_pages([page.id], page.workspace_id)
         return self._response(slug, request, page.id)
+
+
+class WorkspacePageLiveAccessEndpoint(BaseAPIView):
+    """Tell the live server whether the session user may open a wiki page's collaboration socket.
+
+    The wiki counterpart of PageLiveAccessEndpoint: Hocuspocus hands a loaded document to every
+    later connection without fetching it again, so the live server asks here on every connection
+    with the user's own cookie. The rules mirror WorkspacePagePermission: an active workspace
+    member who can see the page (wiki_access_levels), and edits only for workspace admins and
+    members or the page owner. A denial is always a 404 so it never confirms the page exists.
+
+    `?action=view` answers {project_id: null, read_only}; `?action=edit` answers {project_id: null}
+    only for a user who may change the page. Lock and archive are left to the editor, as for
+    project pages.
+    """
+
+    def get(self, request, slug, page_id):
+        action = request.query_params.get("action")
+        if action not in ("view", "edit"):
+            return Response({"error": "action must be view or edit"}, status=status.HTTP_400_BAD_REQUEST)
+
+        not_found = Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
+        role = get_workspace_role(request.user, slug)
+        if not role:
+            return not_found
+        page = wiki_pages_queryset(slug).filter(pk=page_id).only("id", "owned_by_id", "access").first()
+        if page is None or not can_view_wiki_page(page, request.user, role):
+            return not_found
+
+        read_only = page.owned_by_id != request.user.id and role not in (ADMIN, MEMBER)
+        if action == "edit":
+            return not_found if read_only else Response({"project_id": None})
+        return Response({"project_id": None, "read_only": read_only})

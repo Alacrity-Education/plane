@@ -61,6 +61,7 @@ const ToolbarItem = React.memo(function ToolbarItem(props: ToolbarItemProps) {
         <ToolbarToggle
           aria-label={item.name}
           data-testid={`editor-toolbar-${item.renderKey}`}
+          render={<button className="data-pressed:text-icon-secondary!" />}
           icon={icon}
           pressed={!!isActive}
           onPressedChange={handleClick}
@@ -121,7 +122,7 @@ export function PageToolbar(props: Props) {
 
   return (
     <TooltipProvider>
-      <div className="animate-in fade-in flex items-center overflow-x-auto duration-200">
+      <div className="animate-in fade-in relative -top-px flex h-header items-center overflow-x-auto duration-200">
         <Toolbar size="md" elevation="flat" aria-label="Formatting toolbar">
           <Menu>
             <ToolbarMenuTrigger label={activeTypography?.name || "Text"} />

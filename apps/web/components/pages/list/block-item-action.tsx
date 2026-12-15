@@ -5,16 +5,10 @@
  */
 
 import { observer } from "mobx-react";
-import {
-  GlobeOutline,
-  InfoOutline,
-  LockOutline,
-  MembersOutline,
-  MinusOutline,
-  ShieldOutline,
-} from "@makeplane/propel/icons";
+import { GlobeOutline, InfoOutline, LockOutline, MembersOutline, ShieldOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
+import { Icon } from "@makeplane/propel/components/icon";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { FavoriteStar } from "@plane/blocks/common";
 import { EPageAccess } from "@plane/constants";
@@ -65,42 +59,58 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
 
   return (
     <>
+      {/* page access (admins-only and members-only exist for wiki pages only) */}
+      <div
+        className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]"
+        data-testid={
+          access === EPageAccess.ADMIN
+            ? "page-access-admins-only"
+            : access === EPageAccess.MEMBERS
+              ? "page-access-members-only"
+              : undefined
+        }
+      >
+        <Tooltip
+          label={
+            access === EPageAccess.ADMIN
+              ? t("wiki.access.admins_only")
+              : access === EPageAccess.MEMBERS
+                ? t("wiki.access.members_only")
+                : access === EPageAccess.PUBLIC
+                  ? "Public"
+                  : "Private"
+          }
+        >
+          <Icon
+            icon={
+              access === EPageAccess.ADMIN
+                ? ShieldOutline
+                : access === EPageAccess.MEMBERS
+                  ? MembersOutline
+                  : access === EPageAccess.PUBLIC
+                    ? GlobeOutline
+                    : LockOutline
+            }
+          />
+        </Tooltip>
+      </div>
       {/* page details */}
-      <div className="cursor-default">
+      <div className="grid size-6 cursor-default place-items-center">
         <Tooltip label={`Owned by: ${ownerDetails?.display_name ?? ""}`} layout="stacked">
           <Avatar
             alt={ownerDetails?.display_name}
             fallback={ownerDetails?.display_name?.[0]?.toUpperCase()}
             src={getFileURL(ownerDetails?.avatar_url ?? "")}
-            size="xs"
+            size="2xs"
           />
         </Tooltip>
       </div>
-      <div className="cursor-default text-tertiary">
-        {/* admins-only and members-only exist for wiki pages only */}
-        {access === EPageAccess.ADMIN ? (
-          <Tooltip label={t("wiki.access.admins_only")}>
-            <ShieldOutline className="h-4 w-4" data-testid="page-access-admins-only" />
-          </Tooltip>
-        ) : access === EPageAccess.MEMBERS ? (
-          <Tooltip label={t("wiki.access.members_only")}>
-            <MembersOutline className="h-4 w-4" data-testid="page-access-members-only" />
-          </Tooltip>
-        ) : (
-          <Tooltip label={access === EPageAccess.PUBLIC ? "Public" : "Private"}>
-            {access === EPageAccess.PUBLIC ? <GlobeOutline className="h-4 w-4" /> : <LockOutline className="h-4 w-4" />}
-          </Tooltip>
-        )}
-      </div>
-      {/* vertical divider */}
-      <MinusOutline className="-mx-3 h-5 w-5 rotate-90 text-placeholder" />
-
       {/* page info */}
-      <Tooltip label={`Created on ${renderFormattedDate(created_at)}`} layout="stacked">
-        <span className="grid h-4 w-4 cursor-default place-items-center">
-          <InfoOutline className="h-4 w-4 text-tertiary" />
-        </span>
-      </Tooltip>
+      <div className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]">
+        <Tooltip label={`Created on ${renderFormattedDate(created_at)}`} layout="stacked">
+          <Icon icon={InfoOutline} />
+        </Tooltip>
+      </div>
 
       {/* favorite/unfavorite */}
       {canCurrentUserFavoritePage && (
