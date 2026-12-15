@@ -51,16 +51,10 @@ const ToolbarItem = React.memo(function ToolbarItem(props: ToolbarItemProps) {
   return (
     <Tooltip label={item.name} shortcut={item.shortcut?.join(" + ")}>
       {isInsertAction ? (
-        <ToolbarButton
-          aria-label={item.name}
-          data-testid={`editor-toolbar-${item.renderKey}`}
-          icon={icon}
-          onClick={handleClick}
-        />
+        <ToolbarButton aria-label={item.name} icon={icon} onClick={handleClick} />
       ) : (
         <ToolbarToggle
           aria-label={item.name}
-          data-testid={`editor-toolbar-${item.renderKey}`}
           render={<button className="data-pressed:text-icon-secondary!" />}
           icon={icon}
           pressed={!!isActive}

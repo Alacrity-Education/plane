@@ -5,14 +5,12 @@
  */
 
 import { observer } from "mobx-react";
-import { GlobeOutline, InfoOutline, LockOutline, MembersOutline, ShieldOutline } from "@makeplane/propel/icons";
+import { GlobeOutline, InfoOutline, LockOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Icon } from "@makeplane/propel/components/icon";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { FavoriteStar } from "@plane/blocks/common";
-import { EPageAccess } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
 import { renderFormattedDate, getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
@@ -22,31 +20,16 @@ import type { EPageStoreType } from "@/hooks/store";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
-import type { TPageActions, TPageActionsMenuItem } from "../dropdowns";
 import { PageActions } from "../dropdowns";
 
-const DEFAULT_OPTIONS_ORDER: TPageActions[] = [
-  "open-in-new-tab",
-  "copy-link",
-  "make-a-copy",
-  "toggle-lock",
-  "toggle-access",
-  "archive-restore",
-  "delete",
-];
-
 type Props = {
-  extraOptions?: TPageActionsMenuItem[];
-  optionsOrder?: TPageActions[];
   page: TPageInstance;
   parentRef: React.RefObject<HTMLElement | null>;
   storeType: EPageStoreType;
 };
 
 export const BlockItemAction = observer(function BlockItemAction(props: Props) {
-  const { extraOptions, optionsOrder = DEFAULT_OPTIONS_ORDER, page, parentRef, storeType } = props;
-  // plane hooks
-  const { t } = useTranslation();
+  const { page, parentRef, storeType } = props;
   // store hooks
   const { getUserDetails } = useMember();
   // page operations
@@ -59,39 +42,10 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
 
   return (
     <>
-      {/* page access (admins-only and members-only exist for wiki pages only) */}
-      <div
-        className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]"
-        data-testid={
-          access === EPageAccess.ADMIN
-            ? "page-access-admins-only"
-            : access === EPageAccess.MEMBERS
-              ? "page-access-members-only"
-              : undefined
-        }
-      >
-        <Tooltip
-          label={
-            access === EPageAccess.ADMIN
-              ? t("wiki.access.admins_only")
-              : access === EPageAccess.MEMBERS
-                ? t("wiki.access.members_only")
-                : access === EPageAccess.PUBLIC
-                  ? "Public"
-                  : "Private"
-          }
-        >
-          <Icon
-            icon={
-              access === EPageAccess.ADMIN
-                ? ShieldOutline
-                : access === EPageAccess.MEMBERS
-                  ? MembersOutline
-                  : access === EPageAccess.PUBLIC
-                    ? GlobeOutline
-                    : LockOutline
-            }
-          />
+      {/* page access */}
+      <div className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]">
+        <Tooltip label={access === 0 ? "Public" : "Private"}>
+          <Icon icon={access === 0 ? GlobeOutline : LockOutline} />
         </Tooltip>
       </div>
       {/* page details */}
@@ -126,8 +80,15 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
 
       {/* quick actions dropdown */}
       <PageActions
-        extraOptions={extraOptions}
-        optionsOrder={optionsOrder}
+        optionsOrder={[
+          "open-in-new-tab",
+          "copy-link",
+          "make-a-copy",
+          "toggle-lock",
+          "toggle-access",
+          "archive-restore",
+          "delete",
+        ]}
         page={page}
         parentRef={parentRef}
         storeType={storeType}

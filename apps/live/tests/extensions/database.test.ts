@@ -33,9 +33,9 @@ vi.mock("@/utils/broadcast-error", () => ({ broadcastError: vi.fn() }));
 vi.mock("@/extensions/force-close-handler", () => ({ forceCloseDocumentAcrossServers: vi.fn() }));
 
 const context: HocusPocusServerContext = {
-  projectId: null,
+  projectId: "project-1",
   cookie: "session-id=abc",
-  documentType: "workspace_page",
+  documentType: "project_page",
   workspaceSlug: "acme",
   userId: "user-1",
 };
@@ -45,7 +45,7 @@ const apiError = (status: number, data: unknown) =>
   new AppError({
     isAxiosError: true,
     message: `Request failed with status code ${status}`,
-    config: { method: "patch", url: "/api/workspaces/acme/wiki/pages/page-1/description/" },
+    config: { method: "patch", url: "/api/workspaces/acme/projects/project-1/pages/page-1/description/" },
     response: { status, data },
   });
 

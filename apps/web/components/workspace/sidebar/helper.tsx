@@ -12,7 +12,6 @@ import {
   HomeOutline,
   InboxOutline,
   MultipleStickyOutline,
-  PagesOutline,
   ProjectsOutline,
   ViewsOutline,
   YourWorkOutline,
@@ -41,7 +40,5 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
       return <ArchiveOutline className={cn("size-4 flex-shrink-0", className)} />;
     case "stickies":
       return <MultipleStickyOutline className={cn("size-4 flex-shrink-0", className)} />;
-    case "wiki":
-      return <PagesOutline className={cn("size-4 flex-shrink-0", className)} />;
   }
 };

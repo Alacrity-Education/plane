@@ -33,6 +33,10 @@ class TestOAuthProviderEnabledFlag:
         monkeypatch.setenv(f"{name}_HOST", "https://git.example.com")
 
     def test_disabled_provider_is_not_configured(self, name, provider_class, monkeypatch):
+        if name == "GITHUB":
+            # This fork: Company SSO goes through the GitHub provider and ignores the switch
+            # (see plane/tests/unit/authentication/test_github_oidc_provider.py)
+            pytest.skip("GitHub sign-in is always on in this fork")
         monkeypatch.setenv(f"IS_{name}_ENABLED", "0")
 
         with pytest.raises(AuthenticationException) as exc_info:

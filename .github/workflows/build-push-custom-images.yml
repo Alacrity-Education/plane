@@ -34,8 +34,8 @@ jobs:
           - app: admin
             context: .
             dockerfile: ./apps/admin/Dockerfile.admin
-          # live carries this fork's workspace wiki document type and Excalidraw
-          # support, so the stock upstream image does not work with it.
+          # live carries this fork's Excalidraw support, so the stock
+          # upstream image does not work with it.
           - app: live
             context: .
             dockerfile: ./apps/live/Dockerfile.live

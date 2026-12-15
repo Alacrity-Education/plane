@@ -53,13 +53,13 @@ export class PdfExportService extends Effect.Service<PdfExportService>()("PdfExp
     /**
      * Determines document type
      */
-    getDocumentType: (input: PdfExportInput): TDocumentTypes =>
-      input.documentType ?? (input.projectId ? "project_page" : "workspace_page"),
+    getDocumentType: (_input: PdfExportInput): TDocumentTypes => {
+      return "project_page";
+    },
 
     /**
      * Extracts image sources (uploaded asset IDs and external URLs) from document content. Inline data needs no
-     * download. Excalidraw drawings count:
-     * their `src` is the asset id of the scene-bearing PNG.
+     * download. Excalidraw drawings count: their `src` is the asset id of the scene-bearing PNG.
      */
     extractImageSources: (doc: TipTapNode): string[] => {
       const assetIds: string[] = [];

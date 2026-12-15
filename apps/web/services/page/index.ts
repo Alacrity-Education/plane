@@ -6,5 +6,3 @@
 
 export * from "./project-page-version.service";
 export * from "./project-page.service";
-export * from "./workspace-page-version.service";
-export * from "./workspace-page.service";

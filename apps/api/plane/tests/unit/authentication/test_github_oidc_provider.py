@@ -42,11 +42,11 @@ def authentik_env(monkeypatch):
     monkeypatch.delenv("AUTO_JOIN_WORKSPACE_SLUG", raising=False)
 
 
-def build_provider(organization_id=None, code="auth-code", enabled="1"):
+def build_provider(organization_id=None, code="auth-code", client_id="client-id"):
     request = RequestFactory().get("/auth/github/callback/")
     with patch(
         "plane.authentication.provider.oauth.github.get_configuration_value",
-        return_value=("client-id", "client-secret", organization_id, enabled),
+        return_value=(client_id, "client-secret", organization_id),
     ):
         return GitHubOAuthProvider(request=request, code=code, state="state-123")
 
@@ -67,11 +67,21 @@ class TestGitHubOIDCProvider:
         assert provider.get_token_url() == AUTHENTIK_ENV["AUTHENTIK_TOKEN_URL"]
         assert provider.get_user_info_url() == AUTHENTIK_ENV["AUTHENTIK_USERINFO_URL"]
 
-    def test_refuses_when_github_sign_in_is_disabled(self, authentik_env):
-        # Company SSO goes through the GitHub provider, so the instance's GitHub switch
-        # (IS_GITHUB_ENABLED, set in god-mode) must be on for it to work.
+    def test_does_not_need_the_github_sign_in_switch(self, authentik_env):
+        # Company SSO is always on: only the client credentials are read, never IS_GITHUB_ENABLED
+        with patch("plane.authentication.provider.oauth.github.get_configuration_value") as config:
+            config.return_value = ("client-id", "client-secret", None)
+            GitHubOAuthProvider(request=RequestFactory().get("/auth/github/"), state="state-123")
+
+        assert [item["key"] for item in config.call_args.args[0]] == [
+            "GITHUB_CLIENT_ID",
+            "GITHUB_CLIENT_SECRET",
+            "GITHUB_ORGANIZATION_ID",
+        ]
+
+    def test_refuses_without_client_credentials(self, authentik_env):
         with pytest.raises(AuthenticationException) as error:
-            build_provider(enabled="0")
+            build_provider(client_id=None)
 
         assert error.value.error_message == "GITHUB_NOT_CONFIGURED"
 

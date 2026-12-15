@@ -12,11 +12,10 @@ import { AppError } from "@/lib/errors";
 // services
 import { UserService } from "@/services/user.service";
 // types
-import { DOCUMENT_TYPES } from "@/types";
 import type { HocusPocusServerContext, TDocumentTypes } from "@/types";
 
 // Only user document types may open a socket; any other type is set in-process, never by a client.
-const USER_DOCUMENT_TYPES: ReadonlySet<string> = new Set<TDocumentTypes>(DOCUMENT_TYPES);
+const USER_DOCUMENT_TYPES: ReadonlySet<string> = new Set<TDocumentTypes>(["project_page"]);
 
 /**
  * Authenticate the user
@@ -67,17 +66,10 @@ export const onAuthenticate = async ({
     throw appError;
   }
 
-  // validate document params before touching the API
   const documentType = requestParameters.get("documentType");
   if (!documentType || !USER_DOCUMENT_TYPES.has(documentType)) {
     const appError = new AppError("Invalid document type", { code: "AUTH_INVALID_DOCUMENT_TYPE" });
     logger.error("Invalid document type", appError);
-    throw appError;
-  }
-  const workspaceSlug = requestParameters.get("workspaceSlug");
-  if (!workspaceSlug) {
-    const appError = new AppError("Workspace slug is required.", { code: "AUTH_MISSING_WORKSPACE_SLUG" });
-    logger.error("Workspace slug not provided", appError);
     throw appError;
   }
 
@@ -85,7 +77,7 @@ export const onAuthenticate = async ({
   context.cookie = cookie ?? requestParameters.get("cookie") ?? "";
   context.documentType = documentType as TDocumentTypes;
   context.userId = userId;
-  context.workspaceSlug = workspaceSlug;
+  context.workspaceSlug = requestParameters.get("workspaceSlug");
 
   const authenticated = await handleAuthentication({
     cookie: context.cookie,
@@ -109,16 +101,10 @@ export const onAuthenticate = async ({
 const authorizePage = async (
   context: HocusPocusServerContext,
   pageId: string
-): Promise<{ project_id: string | null; read_only: boolean }> => {
-  let access: { project_id: string | null; read_only?: boolean };
+): Promise<{ project_id: string; read_only: boolean }> => {
+  let access: { project_id: string; read_only?: boolean };
   try {
-    access = await new UserService().getPageAccess(
-      context.cookie,
-      context.workspaceSlug ?? "",
-      pageId,
-      "view",
-      context.documentType
-    );
+    access = await new UserService().getPageAccess(context.cookie, context.workspaceSlug ?? "", pageId, "view");
   } catch (error) {
     const appError = new AppError(error, { context: { operation: "authorizePage", pageId } });
     logger.error("Page authorization failed", appError);

@@ -29,18 +29,7 @@ class S3Storage(S3Boto3Storage):
 
     """S3 storage class to generate presigned URLs for S3 objects"""
 
-    def __init__(self, request=None, is_server: bool = False):
-        """
-        Args:
-            request: the incoming request. With MinIO (USE_MINIO=1) and no
-                ``is_server``, presigned URLs are built against the request's
-                host so browsers reach MinIO through the app's proxy.
-            is_server: the caller is a server-to-server consumer (external API,
-                importers, live server). With MinIO, presigned URLs then target
-                the configured internal endpoint (AWS_S3_ENDPOINT_URL /
-                MINIO_ENDPOINT_URL) instead of the request host. Has no effect
-                for non-MinIO S3, where the configured endpoint is always used.
-        """
+    def __init__(self, request=None):
         # Let django-storages set up its own state (location, bucket_name, ...) so
         # this class also works as the default FileField storage.
         super().__init__()
@@ -69,11 +58,7 @@ class S3Storage(S3Boto3Storage):
                 aws_access_key_id=self.aws_access_key_id,
                 aws_secret_access_key=self.aws_secret_access_key,
                 region_name=self.aws_region,
-                endpoint_url=(
-                    f"{endpoint_protocol}://{request.get_host()}"
-                    if request and not is_server
-                    else self.aws_s3_endpoint_url
-                ),
+                endpoint_url=(f"{endpoint_protocol}://{request.get_host()}" if request else self.aws_s3_endpoint_url),
                 config=boto3.session.Config(signature_version="s3v4"),
             )
         else:

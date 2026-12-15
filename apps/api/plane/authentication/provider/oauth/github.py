@@ -28,26 +28,27 @@ class GitHubOAuthProvider(OauthAdapter):
     provider = "github"
 
     def __init__(self, request, code=None, state=None, callback=None):
-        GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_ORGANIZATION_ID, IS_GITHUB_ENABLED = get_configuration_value([
-            {
-                "key": "GITHUB_CLIENT_ID",
-                "default": os.environ.get("GITHUB_CLIENT_ID"),
-            },
-            {
-                "key": "GITHUB_CLIENT_SECRET",
-                "default": os.environ.get("GITHUB_CLIENT_SECRET"),
-            },
-            {
-                "key": "GITHUB_ORGANIZATION_ID",
-                "default": os.environ.get("GITHUB_ORGANIZATION_ID"),
-            },
-            {
-                "key": "IS_GITHUB_ENABLED",
-                "default": os.environ.get("IS_GITHUB_ENABLED", "0"),
-            },
-        ])
+        GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_ORGANIZATION_ID = get_configuration_value(
+            [
+                {
+                    "key": "GITHUB_CLIENT_ID",
+                    "default": os.environ.get("GITHUB_CLIENT_ID"),
+                },
+                {
+                    "key": "GITHUB_CLIENT_SECRET",
+                    "default": os.environ.get("GITHUB_CLIENT_SECRET"),
+                },
+                {
+                    "key": "GITHUB_ORGANIZATION_ID",
+                    "default": os.environ.get("GITHUB_ORGANIZATION_ID"),
+                },
+            ]
+        )
 
-        if not (IS_GITHUB_ENABLED == "1" and GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET):
+        # Company SSO (Authentik) goes through this provider and is always on in this fork: the
+        # instance reports GitHub as enabled unconditionally (license/api/views/instance.py), so
+        # unlike upstream the IS_GITHUB_ENABLED switch is not required, only the client credentials.
+        if not (GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET):
             raise AuthenticationException(
                 error_code=AUTHENTICATION_ERROR_CODES["GITHUB_NOT_CONFIGURED"],
                 error_message="GITHUB_NOT_CONFIGURED",
@@ -129,9 +130,7 @@ class GitHubOAuthProvider(OauthAdapter):
             "redirect_uri": self.redirect_uri,
             "grant_type": "authorization_code",
         }
-        basic_credentials = base64.b64encode(
-            f"{self.client_id}:{self.client_secret}".encode()
-        ).decode()
+        basic_credentials = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
         token_response = self.get_user_token(
             data=data,
             headers={
@@ -139,21 +138,23 @@ class GitHubOAuthProvider(OauthAdapter):
                 "Authorization": f"Basic {basic_credentials}",
             },
         )
-        super().set_token_data({
-            "access_token": token_response.get("access_token"),
-            "refresh_token": token_response.get("refresh_token", None),
-            "access_token_expired_at": (
-                datetime.fromtimestamp(token_response.get("expires_in"), tz=pytz.utc)
-                if token_response.get("expires_in")
-                else None
-            ),
-            "refresh_token_expired_at": (
-                datetime.fromtimestamp(token_response.get("refresh_token_expired_at"), tz=pytz.utc)
-                if token_response.get("refresh_token_expired_at")
-                else None
-            ),
-            "id_token": token_response.get("id_token", ""),
-        })
+        super().set_token_data(
+            {
+                "access_token": token_response.get("access_token"),
+                "refresh_token": token_response.get("refresh_token", None),
+                "access_token_expired_at": (
+                    datetime.fromtimestamp(token_response.get("expires_in"), tz=pytz.utc)
+                    if token_response.get("expires_in")
+                    else None
+                ),
+                "refresh_token_expired_at": (
+                    datetime.fromtimestamp(token_response.get("refresh_token_expired_at"), tz=pytz.utc)
+                    if token_response.get("refresh_token_expired_at")
+                    else None
+                ),
+                "id_token": token_response.get("id_token", ""),
+            }
+        )
 
     def __get_email(self, headers, user_info_response):
         # Standard OIDC (Authentik) provides email directly in the userinfo response.
@@ -220,15 +221,17 @@ class GitHubOAuthProvider(OauthAdapter):
         first_name = user_info_response.get("name") or ""
         last_name = user_info_response.get("family_name") or ""
 
-        super().set_user_data({
-            "email": email,
-            "user": {
-                "provider_id": provider_id,
+        super().set_user_data(
+            {
                 "email": email,
-                "avatar": avatar,
-                "display_name": display_name,
-                "first_name": first_name,
-                "last_name": last_name,
-                "is_password_autoset": True,
-            },
-        })
+                "user": {
+                    "provider_id": provider_id,
+                    "email": email,
+                    "avatar": avatar,
+                    "display_name": display_name,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "is_password_autoset": True,
+                },
+            }
+        )

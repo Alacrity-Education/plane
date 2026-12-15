@@ -20,19 +20,15 @@ import type { HocusPocusServerContext } from "@/types";
 
 const PAGE_ID = "11111111-1111-4111-8111-111111111111";
 
-const connect = (
-  documentName = PAGE_ID,
-  documentType: string | null = "project_page",
-  workspaceSlug: string | null = "ws"
-) => {
+const connect = (documentName = PAGE_ID, documentType: string | null = "project_page") => {
   const context = {} as HocusPocusServerContext;
   const connectionConfig = { readOnly: false };
   const result = onAuthenticate({
     requestHeaders: {},
     // a hostile client picks any projectId it likes
     requestParameters: new URLSearchParams({
+      workspaceSlug: "ws",
       projectId: "attacker-project",
-      ...(workspaceSlug === null ? {} : { workspaceSlug }),
       ...(documentType === null ? {} : { documentType }),
     }),
     context,
@@ -53,7 +49,7 @@ describe("onAuthenticate page authorization", () => {
     // APIService rejects with an AppError carrying the response status.
     getPageAccess.mockRejectedValue(new AppError("Page not found", { statusCode: 404 }));
     await expect(connect().result).rejects.toMatchObject({ code: "AUTH_PAGE_ACCESS_DENIED" });
-    expect(getPageAccess).toHaveBeenCalledWith("session=abc", "ws", PAGE_ID, "view", "project_page");
+    expect(getPageAccess).toHaveBeenCalledWith("session=abc", "ws", PAGE_ID, "view");
   });
 
   it("refuses a failed check under its own code, not as a denial", async () => {
@@ -66,7 +62,7 @@ describe("onAuthenticate page authorization", () => {
     await expect(connect().result).rejects.toMatchObject({ code: "AUTH_PAGE_ACCESS_UNKNOWN" });
   });
 
-  it.each(["server_agent", "ai_agent", "sync_agent", "team_page", "bogus", null])(
+  it.each(["server_agent", "ai_agent", "sync_agent", "workspace_page", "bogus", null])(
     "rejects documentType %s before any check",
     async (type) => {
       await expect(connect(PAGE_ID, type).result).rejects.toMatchObject({ code: "AUTH_INVALID_DOCUMENT_TYPE" });
@@ -81,35 +77,5 @@ describe("onAuthenticate page authorization", () => {
     await expect(result).resolves.toEqual({ user: { id: "user-1", name: "U" } });
     expect(context.projectId).toBe("real-project");
     expect(connectionConfig.readOnly).toBe(true);
-  });
-
-  it("rejects a missing workspaceSlug before any check", async () => {
-    await expect(connect(PAGE_ID, "workspace_page", null).result).rejects.toMatchObject({
-      code: "AUTH_MISSING_WORKSPACE_SLUG",
-    });
-    expect(currentUser).not.toHaveBeenCalled();
-    expect(getPageAccess).not.toHaveBeenCalled();
-  });
-
-  it("checks a workspace wiki page through the wiki endpoint and keeps no project", async () => {
-    getPageAccess.mockResolvedValue({ project_id: null, read_only: false });
-    const { result, context, connectionConfig } = connect(PAGE_ID, "workspace_page");
-    await expect(result).resolves.toEqual({ user: { id: "user-1", name: "U" } });
-    expect(getPageAccess).toHaveBeenCalledWith("session=abc", "ws", PAGE_ID, "view", "workspace_page");
-    expect(context.projectId).toBeNull();
-    expect(context.documentType).toBe("workspace_page");
-    expect(connectionConfig.readOnly).toBe(false);
-  });
-
-  it("opens a read-only socket when the wiki check says so", async () => {
-    getPageAccess.mockResolvedValue({ project_id: null, read_only: true });
-    const { result, connectionConfig } = connect(PAGE_ID, "workspace_page");
-    await expect(result).resolves.toBeDefined();
-    expect(connectionConfig.readOnly).toBe(true);
-  });
-
-  it("denies a wiki page the user cannot see", async () => {
-    getPageAccess.mockRejectedValue(new AppError("Page not found", { statusCode: 404 }));
-    await expect(connect(PAGE_ID, "workspace_page").result).rejects.toMatchObject({ code: "AUTH_PAGE_ACCESS_DENIED" });
   });
 });

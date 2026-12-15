@@ -53,19 +53,10 @@ export type TPageActions =
   | "delete"
   | "version-history"
   | "export"
-  | "move"
-  | "add-sub-page"
-  | "move-to-project-wiki"
-  | "move-out-of-project-wiki"
-  | "make-members-only"
-  | "make-admins-only"
-  | "publish";
-
-export type TPageActionsMenuItem = TContextMenuItem & { key: TPageActions };
+  | "move";
 
 type Props = {
-  // extra options take precedence over the built-in options with the same key
-  extraOptions?: TPageActionsMenuItem[];
+  extraOptions?: (TContextMenuItem & { key: TPageActions })[];
   optionsOrder: TPageActions[];
   page: TPageInstance;
   parentRef?: React.RefObject<HTMLElement | null>;
@@ -78,7 +69,7 @@ export const PageActions = observer(function PageActions(props: Props) {
   const { t } = useTranslation();
   // states
   const [deletePageModal, setDeletePageModal] = useState(false);
-  const [, setMovePageModal] = useState(false);
+  const [movePageModal, setMovePageModal] = useState(false);
   // params
   const { workspaceSlug } = useParams();
   // page flag
@@ -172,8 +163,10 @@ export const PageActions = observer(function PageActions(props: Props) {
           shouldRender: canCurrentUserMovePage && isMovePageEnabled,
         },
       ];
-      // extra options come first so that they override built-in options with the same key
-      return [...(extraOptions ?? []), ...menuItems];
+      if (extraOptions) {
+        menuItems.push(...extraOptions);
+      }
+      return menuItems;
     },
     [
       extraOptions,

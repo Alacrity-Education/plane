@@ -10,7 +10,6 @@ import type { IUser } from "@plane/types";
 // services
 import { AppError } from "@/lib/errors";
 import { APIService } from "@/services/api.service";
-import type { TDocumentTypes } from "@/types";
 
 // Older slugs predate the [\w-] rule (some hold dots), so refuse only what could change an API path.
 const WORKSPACE_SLUG_PATTERN = /^(?!\.{1,2}$)[^/\\?#%\p{Cc}]+$/u;
@@ -41,15 +40,14 @@ export class UserService extends APIService {
   /**
    * Asks Django whether the cookie's user may open a page, and returns the page's project and whether the user
    * may only read it. Rejects (404) when they may not. Both ids go into the URL path: the slug is encoded, and
-   * the page id must be a UUID. Workspace wiki pages are checked by the wiki endpoint and have no project.
+   * the page id must be a UUID.
    */
   async getPageAccess(
     cookie: string,
     workspaceSlug: string,
     pageId: string,
-    action: "view" | "edit" = "view",
-    documentType: TDocumentTypes = "project_page"
-  ): Promise<{ project_id: string | null; read_only?: boolean }> {
+    action: "view" | "edit" = "view"
+  ): Promise<{ project_id: string; read_only?: boolean }> {
     if (
       typeof workspaceSlug !== "string" ||
       !WORKSPACE_SLUG_PATTERN.test(workspaceSlug) ||
@@ -58,8 +56,7 @@ export class UserService extends APIService {
     ) {
       throw new AppError("Invalid workspace slug or page id", { code: "INVALID_PAGE_REFERENCE" });
     }
-    const scope = documentType === "workspace_page" ? "wiki/pages" : "pages";
-    return this.get(`/api/workspaces/${encodeURIComponent(workspaceSlug)}/${scope}/${pageId}/live-access/`, {
+    return this.get(`/api/workspaces/${encodeURIComponent(workspaceSlug)}/pages/${pageId}/live-access/`, {
       headers: { Cookie: cookie },
       params: { action },
     }).then((response) => response?.data);

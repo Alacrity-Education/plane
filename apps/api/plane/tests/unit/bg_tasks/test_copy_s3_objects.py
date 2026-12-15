@@ -204,7 +204,7 @@ class TestCopyPageAssets:
 
     @pytest.fixture
     def project(self, create_user, workspace):
-        project = Project.objects.create(name="Wiki Project", identifier="WIKIP", workspace=workspace)
+        project = Project.objects.create(name="Pages Project", identifier="PAGES", workspace=workspace)
         ProjectMember.objects.create(project=project, member=create_user)
         return project
 
@@ -290,17 +290,11 @@ class TestCopyPageAssets:
         self._assert_duplicated(original, duplicate, storage, mock_post, project.id)
 
     @pytest.mark.django_db
-    def test_workspace_wiki_page_copies_image_and_drawing(self, create_user, workspace):
-        original, duplicate = self._create_pages_with_assets(workspace, create_user, project=None)
-        storage, mock_post = self._run_copy(duplicate, None, create_user)
-        self._assert_duplicated(original, duplicate, storage, mock_post, None)
-
-    @pytest.mark.django_db
-    def test_non_uuid_src_is_ignored(self, create_user, workspace):
-        original, duplicate = self._create_pages_with_assets(workspace, create_user, project=None)
+    def test_non_uuid_src_is_ignored(self, create_user, workspace, project):
+        original, duplicate = self._create_pages_with_assets(workspace, create_user, project)
         duplicate.description_html += '<image-component src="https://example.com/x.png"></image-component>'
         duplicate.save()
-        storage, _ = self._run_copy(duplicate, None, create_user)
+        storage, _ = self._run_copy(duplicate, project.id, create_user)
         assert storage.copy_object.call_count == 2
         duplicate.refresh_from_db()
         assert 'src="https://example.com/x.png"' in duplicate.description_html

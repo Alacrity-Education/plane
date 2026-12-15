@@ -129,16 +129,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         sortOrder: 5,
       },
       {
-        i18n_key: "sidebar.wiki",
-        key: "wiki",
-        name: "Wiki",
-        href: `/${workspaceSlug}/projects/${projectId}/wiki`,
-        icon: PagesOutline,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
-        shouldRender: true,
-        sortOrder: 6,
-      },
-      {
         i18n_key: "sidebar.intake",
         key: "intake",
         name: "Intake",
@@ -146,7 +136,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         icon: IntakeOutline,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
         shouldRender: project?.inbox_view ?? false,
-        sortOrder: 7,
+        sortOrder: 6,
       },
     ],
     [project]
@@ -205,7 +195,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
               href={item.href}
               render={<Link href={item.href} />}
               onClick={handleProjectClick}
-              data-testid={item.key === "wiki" ? "project-wiki-nav" : undefined}
               aria-current={isActive(item) ? "page" : undefined}
             >
               <item.icon className={`size-4 flex-shrink-0 ${item.name === "Intake" ? "stroke-1" : "stroke-[1.5]"}`} />

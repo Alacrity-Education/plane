@@ -11,7 +11,7 @@ const createAxiosError = (status: number, data: unknown) => ({
   isAxiosError: true,
   message: `Request failed with status code ${status}`,
   code: "ERR_BAD_REQUEST",
-  config: { method: "patch", url: "/api/workspaces/acme/wiki/pages/page-1/description/" },
+  config: { method: "patch", url: "/api/workspaces/acme/projects/project-1/pages/page-1/description/" },
   response: { status, data },
 });
 

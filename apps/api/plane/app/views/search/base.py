@@ -30,7 +30,6 @@ from rest_framework.response import Response
 # Module imports
 from plane.app.views.base import BaseAPIView
 from plane.app.permissions import ROLE, WorkspaceUserPermission
-from plane.app.permissions.wiki_page import visible_wiki_pages_queryset
 from plane.db.models import (
     Workspace,
     Project,
@@ -43,19 +42,6 @@ from plane.db.models import (
     ProjectPage,
     WorkspaceMember,
 )
-
-
-def visible_wiki_page_ids(slug, user, public_only=False):
-    """
-    Ids of non-archived workspace wiki pages (global, no project link) the user
-    may see (see visible_wiki_pages_queryset: public pages, the user's own
-    pages and the admins-only / members-only pages their role allows); only public ones when
-    public_only. Empty for anyone who is not an active member of the workspace.
-    """
-    pages = visible_wiki_pages_queryset(slug, user).filter(archived_at__isnull=True)
-    if public_only:
-        pages = pages.filter(access=Page.PUBLIC_ACCESS)
-    return pages.values("id")
 
 
 class GlobalSearchEndpoint(BaseAPIView):
@@ -193,25 +179,19 @@ class GlobalSearchEndpoint(BaseAPIView):
             # private pages are owner-only, as in PageViewSet
             Page.objects.filter(
                 q,
-                Q(
-                    Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
-                    | Q(projects__guest_view_all_features=True)
-                    | Q(owned_by=self.request.user),
-                    Q(owned_by=self.request.user) | Q(access=Page.PUBLIC_ACCESS),
-                    projects__project_projectmember__member=self.request.user,
-                    projects__project_projectmember__is_active=True,
-                    projects__project_projectmember__deleted_at__isnull=True,
-                    projects__archived_at__isnull=True,
-                )
-                # Workspace wiki pages have no project; they come back with
-                # empty project_ids, which the web client routes to /wiki/<id>.
-                | Q(id__in=visible_wiki_page_ids(slug, self.request.user)),
+                Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
+                | Q(projects__guest_view_all_features=True)
+                | Q(owned_by=self.request.user),
+                Q(owned_by=self.request.user) | Q(access=Page.PUBLIC_ACCESS),
+                projects__project_projectmember__member=self.request.user,
+                projects__project_projectmember__is_active=True,
+                projects__project_projectmember__deleted_at__isnull=True,
+                projects__archived_at__isnull=True,
                 workspace__slug=slug,
             )
-            # Skip the NULL project row of wiki pages so their project_ids is [].
             .annotate(
                 project_ids=Coalesce(
-                    ArrayAgg("projects__id", distinct=True, filter=Q(projects__id__isnull=False)),
+                    ArrayAgg("projects__id", distinct=True, filter=~Q(projects__id=True)),
                     Value([], output_field=ArrayField(UUIDField())),
                 )
             )
@@ -220,7 +200,7 @@ class GlobalSearchEndpoint(BaseAPIView):
                     ArrayAgg(
                         "projects__identifier",
                         distinct=True,
-                        filter=Q(projects__id__isnull=False),
+                        filter=~Q(projects__id=True),
                     ),
                     Value([], output_field=ArrayField(CharField())),
                 )
@@ -790,19 +770,15 @@ class SearchEndpoint(BaseAPIView):
                     pages = (
                         Page.objects.filter(
                             q,
-                            Q(
-                                Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
-                                | Q(projects__guest_view_all_features=True)
-                                | Q(owned_by=self.request.user),
-                                projects__project_projectmember__member=self.request.user,
-                                projects__project_projectmember__is_active=True,
-                                projects__project_projectmember__deleted_at__isnull=True,
-                                access=0,
-                                is_global=True,
-                            )
-                            # Public workspace wiki pages (projects__id is null)
-                            | Q(id__in=visible_wiki_page_ids(slug, self.request.user, public_only=True)),
+                            Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
+                            | Q(projects__guest_view_all_features=True)
+                            | Q(owned_by=self.request.user),
+                            projects__project_projectmember__member=self.request.user,
+                            projects__project_projectmember__is_active=True,
+                            projects__project_projectmember__deleted_at__isnull=True,
                             workspace__slug=slug,
+                            access=0,
+                            is_global=True,
                         )
                         .order_by("-created_at")
                         .distinct()

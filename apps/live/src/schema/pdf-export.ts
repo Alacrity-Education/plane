@@ -12,7 +12,6 @@ export const PdfExportRequestBody = Schema.Struct({
   // same rule as UserService.getPageAccess: older slugs predate [\w-], so refuse only what could change the path
   workspaceSlug: Schema.NonEmptyTrimmedString.pipe(Schema.pattern(/^(?!\.{1,2}$)[^/\\?#%\p{Cc}]+$/u)),
   projectId: Schema.optional(Schema.UUID),
-  documentType: Schema.optional(Schema.Literal("project_page", "workspace_page")),
   title: Schema.optional(Schema.String),
   author: Schema.optional(Schema.String),
   subject: Schema.optional(Schema.String),

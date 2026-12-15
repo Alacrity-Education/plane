@@ -16,7 +16,6 @@ from plane.db.models import UserFavorite, Workspace
 from plane.app.serializers import UserFavoriteSerializer
 from plane.app.serializers.favorite import get_entity_model_and_serializer, get_favorite_entities
 from plane.app.permissions import allow_permission, ROLE
-from plane.app.permissions.wiki_page import hidden_wiki_page_ids
 
 
 class WorkspaceFavoriteEndpoint(BaseAPIView):
@@ -26,16 +25,12 @@ class WorkspaceFavoriteEndpoint(BaseAPIView):
     def get(self, request, slug):
         # the second filter is to check if the user is a member of the project
         favorites = UserFavorite.objects.filter(user=request.user, workspace__slug=slug, parent__isnull=True).filter(
-            Q(project__isnull=True)
+            Q(project__isnull=True) & ~Q(entity_type="page")
             | (
                 Q(project__isnull=False)
                 & Q(project__project_projectmember__member=request.user)
                 & Q(project__project_projectmember__is_active=True)
             )
-        )
-        # Wiki pages the user can't (or no longer) see, e.g. made admins-only
-        favorites = favorites.exclude(
-            entity_type="page", entity_identifier__in=hidden_wiki_page_ids(slug, request.user)
         )
         serializer = UserFavoriteSerializer(favorites, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -108,10 +103,6 @@ class WorkspaceFavoriteGroupEndpoint(BaseAPIView):
                 & Q(project__project_projectmember__member=request.user)
                 & Q(project__project_projectmember__is_active=True)
             )
-        )
-        # Wiki pages the user can't (or no longer) see, e.g. made admins-only
-        favorites = favorites.exclude(
-            entity_type="page", entity_identifier__in=hidden_wiki_page_ids(slug, request.user)
         )
         serializer = UserFavoriteSerializer(favorites, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

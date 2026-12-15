@@ -68,12 +68,6 @@ class PageSerializer(BaseSerializer):
             "updated_by",
         ]
 
-    def validate_access(self, value):
-        # Admins-only / members-only access exist for workspace wiki pages only
-        if value not in (Page.PUBLIC_ACCESS, Page.PRIVATE_ACCESS):
-            raise serializers.ValidationError("Invalid access")
-        return value
-
     def create(self, validated_data):
         labels = validated_data.pop("labels", None)
         project_id = self.context["project_id"]
